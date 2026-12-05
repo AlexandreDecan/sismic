@@ -27,25 +27,59 @@ While DbC has gained some amount of acceptance at the programming level,
 there is hardly any support for it at the modeling level.
 
 Sismic aims to change this, by integrating support for Design by Contract for statecharts.
-The basic idea is that contracts can be defined on statechart componnents (states or transitions),
+The basic idea is that contracts can be defined on statechart components (states or transitions),
 by specifying preconditions, postconditions, and invariants on them.
 At runtime, Sismic will verify the conditions specified by the contracts.
 If a condition is not satisfied, a :py:exc:`~sismic.exceptions.ContractError` will be raised.
 More specifically, one of the following 3 error types will be raised: :py:exc:`~sismic.exceptions.PreconditionError`,
 :py:exc:`~sismic.exceptions.PostconditionError`, or :py:exc:`~sismic.exceptions.InvariantError`.
 
-Contracts can be specified for any state contained in the statechart, and for any transition contained in the statechart.
-A state contract can contain preconditions, postconditions, and/or invariants.
-The semantics for evaluating a contract is as follows:
+A state or transition may declare preconditions, invariants, and postconditions.
+Each condition of the same kind is checked in the order it appears.
 
- - For states:
-    - state preconditions are checked before the state is entered (i.e., **before** executing *on entry*), in the order of occurrence of the preconditions.
-    - state postconditions are checked after the state is exited (i.e., **after** executing *on exit*), in the order of occurrence of the postconditions.
-    - state invariants are checked at the end of each *macro step*, in the order of occurrence of the invariants. The state must be in the active configuration.
- - For transitions:
-    - the preconditions are checked before starting the process of the transition (and **before** executing the optional transition action).
-    - the postconditions are checked after finishing the process of the transition (and **after** executing the optional transition action).
-    - the invariants are checked twice: one before starting and a second time after finishing the process of the transition.
+With the default :py:class:`~sismic.code.PythonEvaluator`, every condition
+can use ``time``, ``event``, ``active()``, ``received()``, and ``sent()``.
+Invariants and postconditions can also use ``__old__``, ``after()``, and ``idle()``.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Condition
+     - When it is checked
+     - What ``__old__.x`` refers to
+   * - State precondition (``before``)
+     - After the incoming transition action, before the state's *on entry* action.
+     - Unavailable.
+   * - State invariant (``always``)
+     - At the end of each call to ``execute_once()`` while the state is active.
+     - The value at state entry, before *on entry*.
+   * - State postcondition (``after``)
+     - After the state's *on exit* action, before the outgoing transition action.
+     - The value at state entry, before *on entry*.
+   * - Transition precondition (``before``)
+     - Before the transition action, after the exited states' postconditions.
+     - Unavailable.
+   * - Transition invariant (``always``)
+     - Before and after the transition action.
+     - The value captured before the transition action.
+   * - Transition postcondition (``after``)
+     - After the transition action, before the entered states' preconditions.
+     - The value captured before the transition action.
+
+For state conditions, ``__old__`` holds the same snapshot until the state is
+entered again. For transition conditions, the interpreter takes a new snapshot
+each time the transition runs.
+
+During a micro step, ``received(name)`` tests that micro step's event.
+For end-of-macro-step state invariants, it tests the macro step's event.
+In either case it returns false when there is no event. ``sent(name)``
+sees events from completed micro steps in the current macro step. Actions in
+the current micro step publish their events after its contract checks.
+
+A call to ``execute_once()`` that makes no progress still checks active state
+invariants, with ``event`` set to ``None``. This includes the final such call
+made by ``execute()`` when it runs until idle. To express a condition on an
+event, use an implication such as ``not received('e') or x > 0``.
 
 
 Defining contracts in YAML
@@ -73,7 +107,7 @@ Obviously, more than one condition of each type can be specified:
      - before: ...
      - after: ...
 
-A condition is an expression that will be evaluated by an :py:class:`~sismic.evaluator.Evaluator`
+A condition is an expression that will be evaluated by an :py:class:`~sismic.code.Evaluator`
 instance (see :doc:`code`).
 
 .. code:: yaml
@@ -84,7 +118,7 @@ instance (see :doc:`code`).
      - after: x + y == 0
      - always: x + y >= 0
 
-Here is an example of a contracts defined at state level:
+Here is an example of a contract defined at state level:
 
 .. code:: yaml
 
@@ -96,15 +130,21 @@ Here is an example of a contracts defined at state level:
          - always: x >= 0
          - always: not active('other state') or x > 0
 
-If the default :py:class:`~sismic.code.PythonEvaluator` is used,
-it is possible to refer to the old value of some variable used in the statechart, by prepending ``__old__``.
-This is particularly useful when specifying postconditions and invariants:
+Use ``__old__`` to compare the current value with its snapshot. This state
+invariant lets ``d`` stay the same on entry, then requires it to stay at or
+above its entry value while the state is active:
 
 .. code:: yaml
 
     contract:
-      always: d > __old__.d
-      after: (x - __old__.x) < d
+      - always: d >= __old__.d
+
+This transition postcondition limits how much the action can increase ``x``:
+
+.. code:: yaml
+
+    contract:
+      - after: (x - __old__.x) < d
 
 See the documentation of :py:class:`~sismic.code.PythonEvaluator` for more information.
 

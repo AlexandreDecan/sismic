@@ -67,8 +67,8 @@ class PythonEvaluator(Evaluator):
         - A *setdefault(name:str, value: Any) -> Any* function that defines and returns variable
           *name* in the global scope if it is not yet defined.
     - On guard or contract evaluation:
-        - If the code is related to a transition, an *event: Event | None* variable is exposed.
-          This variable contains the currently considered event, or None.
+        - An *event: Event | None* variable contains the event associated with the guard or
+          contract check. State invariants checked at the end of a macro step receive its event.
     - On guard or contract (except preconditions) evaluation:
         - An *after(sec: float) -> bool* Boolean function that returns *True* if and only if the
           source state was entered more than *sec* seconds ago. The time is evaluated according to
@@ -78,14 +78,12 @@ class PythonEvaluator(Evaluator):
           according to Interpreter's clock.
     - On contract (except preconditions) evaluation:
         - A variable *__old__* that has an attribute *x* for every *x* in the context when either
-          the state was entered (if the condition involves a state) or the transition was processed
-          (if the condition involves a transition). The value of *__old__.x* is a shallow copy
-          of *x* at that time.
+          the state was entered, before its entry action, or before the transition action.
+          The value of *__old__.x* is a shallow copy of *x* at that time.
     - On contract evaluation:
-        - A *sent(name: str) -> bool* function that takes an event name and return True if an
-          event with the same name was sent during the current step.
-        - A *received(name: str) -> bool* function  that takes an event name and return True if
-          an event with the same name is currently processed in this step.
+        - A *sent(name: str) -> bool* function returns True for events published by completed
+          micro steps of the current macro step.
+        - A *received(name: str) -> bool* function returns True if *event* has that name.
 
     If an exception occurred while executing or evaluating a piece of code, it is propagated by the
     evaluator.

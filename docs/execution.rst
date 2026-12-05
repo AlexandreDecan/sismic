@@ -280,7 +280,9 @@ Macro and micro steps
 
 An interpreter :py:meth:`~sismic.interpreter.Interpreter.execute_once`
 (resp. :py:meth:`~sismic.interpreter.Interpreter.execute`) method returns
-an instance of (resp. a list of) :py:class:`sismic.model.MacroStep`.
+a :py:class:`~sismic.model.MacroStep` (resp. a list of macro steps).
+``execute_once()`` returns ``None`` when there is no step to execute. It still
+checks the invariants of every active state before returning.
 A *macro step* corresponds to the process of consuming an event, regardless of the number and the type (eventless or not)
 of triggered transitions. A macro step also includes every consecutive *stabilization step*
 (i.e., the steps that are needed to enter nested states, or to switch into the configuration of a history state).
@@ -297,10 +299,11 @@ As transitions are atomically processed, this means that they could exit a state
 :py:attr:`~sismic.model.MacroStep.exited_states` is exited.
 The exact order in which states are exited and entered is indirectly available through the
 :py:attr:`~sismic.model.MacroStep.steps` attribute that is a list of all the :py:class:`~sismic.model.MicroStep`
-that were executed. Each of them contains the states that were exited and entered during its execution, and the a list
+that were executed. Each of them contains the states that were exited and entered during its execution, and a list
 of events that were sent during the step.
 
-A *micro step* is the smallest, atomic step that a statechart can execute.
+A *micro step* is one atomic transition or stabilization step. It records the
+states it exits and enters, the transition if there is one, and the events sent.
 A :py:class:`~sismic.model.MacroStep` instance thus can be viewed (and is!) an aggregate of
 :py:class:`~sismic.model.MicroStep` instances.
 
@@ -317,7 +320,7 @@ The interpreter is fully observable during its execution. It provides many metho
 that can be used to see what happens. In particular:
 
 * The :py:meth:`~sismic.interpreter.Interpreter.execute_once` (resp. :py:meth:`~sismic.interpreter.Interpreter.execute`)
-   method returns an instance of (resp. a list of) :py:class:`sismic.model.MacroStep`.
+   method returns a :py:class:`~sismic.model.MacroStep` or ``None`` (resp. a list of macro steps).
 * The :py:func:`~sismic.helpers.log_trace` function can be used to log all the steps that were processed during the
    execution of an interpreter. This methods takes an interpreter and returns a (dynamic) list of macro steps.
 * The list of active states can be retrieved using :py:attr:`~sismic.interpreter.Interpreter.configuration`.
