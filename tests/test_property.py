@@ -86,9 +86,9 @@ class TestInterpreterMetaEvents:
                 target="opened without item",
                 event=Event("door_opened"),
             ),
+            MetaEvent("event sent", event=InternalEvent("lamp_switch_on")),
             MetaEvent("state entered", state="door opened"),
             MetaEvent("state entered", state="opened without item"),
-            MetaEvent("event sent", event=InternalEvent("lamp_switch_on")),
             MetaEvent("step ended"),
         ]
 

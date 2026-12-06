@@ -385,7 +385,7 @@ class Interpreter:
         )
         queue.insert(position, (time, event))
 
-    def _raise_event(self, event: InternalEvent | MetaEvent) -> None:
+    def _raise_event(self, event: Event) -> None:
         """
         Raise an event from the statechart.
 
@@ -738,12 +738,13 @@ class Interpreter:
 
         active_configuration = set(self._configuration)  # Copy
 
-        sent_events: list[Event] = []
-
         # Exit states
         for state in exited_states:
             # Execute exit action
-            sent_events.extend(self._evaluator.execute_on_exit(state))
+            events = self._evaluator.execute_on_exit(state)
+            for event in events:
+                self._raise_event(event)
+                step.sent_events.append(event)
 
             # Deal with history
             if isinstance(state, CompoundState):
@@ -780,7 +781,10 @@ class Interpreter:
             self._evaluate_contract_conditions(step.transition, "preconditions", step)
             self._evaluate_contract_conditions(step.transition, "invariants", step)
 
-            sent_events.extend(self._evaluator.execute_action(step.transition, step.event))
+            events = self._evaluator.execute_action(step.transition, step.event)
+            for event in events:
+                self._raise_event(event)
+                step.sent_events.append(event)
 
             # Postconditions and invariants
             self._evaluate_contract_conditions(step.transition, "postconditions", step)
@@ -805,7 +809,10 @@ class Interpreter:
             self._evaluate_contract_conditions(state, "preconditions", step)
 
             # Execute entry action
-            sent_events.extend(self._evaluator.execute_on_entry(state))
+            events = self._evaluator.execute_on_entry(state)
+            for event in events:
+                self._raise_event(event)
+                step.sent_events.append(event)
 
             # Update configuration
             self._configuration.add(state.name)
@@ -815,17 +822,7 @@ class Interpreter:
             # Notify properties
             self._raise_event(MetaEvent("state entered", state=state.name))
 
-        # Send events
-        for event in cast(list[InternalEvent | MetaEvent], sent_events):
-            self._raise_event(event)
-
-        return MicroStep(
-            event=step.event,
-            transition=step.transition,
-            entered_states=step.entered_states,
-            exited_states=step.exited_states,
-            sent_events=sent_events,
-        )
+        return step
 
     def _stabilize(self) -> list[MicroStep]:
         """
