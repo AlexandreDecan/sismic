@@ -1,5 +1,6 @@
 import argparse
 import os
+from pydoc import text
 import re
 import sys
 from typing import cast
@@ -162,13 +163,17 @@ class PlantUMLExporter:
                     if transition.guard:
                         text.append(f"[{transition.guard}] ")
 
-                    self.output(
-                        "{} : {}/ {}".format(
-                            self.state_id(name),
-                            "".join(text),
-                            cast(str, transition.action).strip().replace("\n", "; "),
-                        ),
-                    )
+                    text.append("/ " + cast(str, transition.action).strip().replace("\n", "; "))
+
+                    if self.transition_contracts:
+                        for cond in transition.preconditions:
+                            text.append(f"\\n| pre: {cond}")
+                        for cond in transition.invariants:
+                            text.append(f"\\n| inv: {cond}")
+                        for cond in transition.postconditions:
+                            text.append(f"\\n| post: {cond}")
+
+                    self.output("{} : {}".format(self.state_id(name), "".join(text)))
 
         # Contracts
         if (
