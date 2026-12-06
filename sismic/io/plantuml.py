@@ -167,11 +167,11 @@ class PlantUMLExporter:
 
                     if self.transition_contracts:
                         for cond in transition.preconditions:
-                            text.append(f"\\n| pre: {cond}")
+                            text.append(f"\\n ↳ pre: {cond}")
                         for cond in transition.invariants:
-                            text.append(f"\\n| inv: {cond}")
+                            text.append(f"\\n ↳ inv: {cond}")
                         for cond in transition.postconditions:
-                            text.append(f"\\n| post: {cond}")
+                            text.append(f"\\n ↳ post: {cond}")
 
                     self.output("{} : {}".format(self.state_id(name), "".join(text)))
 

@@ -201,6 +201,50 @@ class TestExportToPlantUML:
         )
         assert export == out.strip()
 
+    def test_transition_contracts(self):
+        # https://github.com/AlexandreDecan/sismic/issues/147
+        statechart = import_from_yaml(
+            """
+            statechart:
+              name: Contracts example
+              preamble: x = 0
+              root state:
+                name: root
+                initial: s1
+                states:
+                  - name: s1
+                    transitions:
+                      - event: e
+                        target: s2
+                        action: x += 1
+                        contract:
+                          - after: x > __old__.x
+                          - after: x == __old__.x + 1
+                  - name: s2
+                    transitions:
+                      - event: f
+                        action: x += 1
+                        contract:
+                          - after: x == __old__.x + 1
+            """
+        )
+        expected = r"""
+@startuml
+title Contracts example
+state "root" as root {
+  [*] --> s1
+  state "s2" as s2 {
+    s2 : **f** / x += 1\n ↳ post: x == ~__old__.x + 1
+  }
+  state "s1" as s1 {
+    s1 --> s2 : e / x += 1\npost: x > ~__old__.x\npost: x == ~__old__.x + 1\n
+  }
+}
+@enduml
+"""
+        export = export_to_plantuml(statechart, transition_contracts=True)
+        assert export.strip() == expected.strip()
+
 
 class TestImportFromDict:
     def load_simple_statechart(self, tests_dir) -> dict[str, Any]:

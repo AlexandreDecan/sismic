@@ -1,6 +1,12 @@
 Changelog
 =========
 
+1.6.15 (not yet released)
+-------------------------
+
+ - (Fixed) State invariants and postconditions are now correctly exported to PlantUML (`#147 <https://github.com/AlexandreDecan/sismic/issues/147>`__).
+ - (Fixed) Contracts of internal transitions are now exported to PlantUML (`#147 <https://github.com/AlexandreDecan/sismic/issues/147>`__).
+
 1.6.14 (2026-10-05)
 -------------------
 
