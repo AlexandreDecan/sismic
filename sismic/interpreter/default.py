@@ -395,6 +395,7 @@ class Interpreter:
         """
         if isinstance(event, InternalEvent):
             self._queue_event(event)
+            self._sent_events.append(event)
             self._raise_event(MetaEvent("event sent", event=event))
             if hasattr(event, "delay"):
                 # Deprecated since 1.4.0
@@ -817,7 +818,6 @@ class Interpreter:
         # Send events
         for event in cast(list[InternalEvent | MetaEvent], sent_events):
             self._raise_event(event)
-            self._sent_events.append(event)
 
         return MicroStep(
             event=step.event,
