@@ -245,11 +245,11 @@ class PlantUMLExporter:
             text.append("\\n")
 
             for cond in transition.preconditions:
-                text.append(f"pre: {cond}\\n")
+                text.append(f"**pre:** {cond}\\n")
             for cond in transition.invariants:
-                text.append(f"inv: {cond}\\n")
+                text.append(f"**inv:** {cond}\\n")
             for cond in transition.postconditions:
-                text.append(f"post: {cond}\\n")
+                text.append(f"**post:** {cond}\\n")
 
         _format = (
             "{source} {arrow} {target} : {text}" if len(text) > 0 else "{source} {arrow} {target}"

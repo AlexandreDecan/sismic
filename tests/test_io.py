@@ -234,10 +234,10 @@ title Contracts example
 state "root" as root {
   [*] --> s1
   state "s2" as s2 {
-    s2 : **f** / x += 1\n ↳ post: x == ~__old__.x + 1
+    s2 : **f** / x += 1\n ↳ **post:** x == ~__old__.x + 1
   }
   state "s1" as s1 {
-    s1 --> s2 : e / x += 1\npost: x > ~__old__.x\npost: x == ~__old__.x + 1\n
+    s1 --> s2 : e / x += 1\n**post:** x > ~__old__.x\n**post:** x == ~__old__.x + 1\n
   }
 }
 @enduml
