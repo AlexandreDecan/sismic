@@ -27,7 +27,7 @@ While DbC has gained some amount of acceptance at the programming level,
 there is hardly any support for it at the modeling level.
 
 Sismic aims to change this, by integrating support for Design by Contract for statecharts.
-The basic idea is that contracts can be defined on statechart componnents (states or transitions),
+The basic idea is that contracts can be defined on statechart components (states or transitions),
 by specifying preconditions, postconditions, and invariants on them.
 At runtime, Sismic will verify the conditions specified by the contracts.
 If a condition is not satisfied, a :py:exc:`~sismic.exceptions.ContractError` will be raised.
@@ -73,7 +73,7 @@ Obviously, more than one condition of each type can be specified:
      - before: ...
      - after: ...
 
-A condition is an expression that will be evaluated by an :py:class:`~sismic.evaluator.Evaluator`
+A condition is an expression that will be evaluated by an :py:class:`~sismic.code.Evaluator`
 instance (see :doc:`code`).
 
 .. code:: yaml
@@ -84,7 +84,7 @@ instance (see :doc:`code`).
      - after: x + y == 0
      - always: x + y >= 0
 
-Here is an example of a contracts defined at state level:
+Here is an example of a contract defined at state level:
 
 .. code:: yaml
 
@@ -103,8 +103,8 @@ This is particularly useful when specifying postconditions and invariants:
 .. code:: yaml
 
     contract:
-      always: d > __old__.d
-      after: (x - __old__.x) < d
+      - always: d >= __old__.d
+      - after: (x - __old__.x) < d
 
 See the documentation of :py:class:`~sismic.code.PythonEvaluator` for more information.
 
