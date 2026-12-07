@@ -6,8 +6,9 @@ Changelog
 
  - (Fixed) State invariants and postconditions are now correctly exported to PlantUML (`#147 <https://github.com/AlexandreDecan/sismic/issues/147>`__).
  - (Fixed) Contracts of internal transitions are now exported to PlantUML (`#147 <https://github.com/AlexandreDecan/sismic/issues/147>`__).
- - (Fixed) Events sent by the statechart are immediately dispatched instead of being delayed to the end of the macro step (`#148 <https://github.com/AlexandreDecan/sismic/issues/148>`__).
  - (Fixed) The ``sent()`` predicate captures all events sent by the statechart up to the current execution point within the current macro step.
+ - (Changed) Events sent by the statechart are immediately dispatched instead of being delayed to the end of the macro step (`#148 <https://github.com/AlexandreDecan/sismic/issues/148>`__).
+ - (Changed) Drop support for Python 3.10 (EOL), add support for Python 3.15.
 
 1.6.14 (2026-10-05)
 -------------------
