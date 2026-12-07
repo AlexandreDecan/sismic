@@ -358,8 +358,7 @@ class Interpreter:
             macro_step = None
 
         # Check state invariants
-        configuration = self.configuration  # Use self.configuration to benefit from the sorting
-        for name in configuration:
+        for name in self.configuration:
             state = self._statechart.state_for(name)
             self._evaluate_contract_conditions(state, "invariants", macro_step)
 
@@ -787,8 +786,8 @@ class Interpreter:
                 step.sent_events.append(event)
 
             # Postconditions and invariants
-            self._evaluate_contract_conditions(step.transition, "postconditions", step)
             self._evaluate_contract_conditions(step.transition, "invariants", step)
+            self._evaluate_contract_conditions(step.transition, "postconditions", step)
 
             # Update idle time
             self._idle_time[step.transition.source] = self.time
