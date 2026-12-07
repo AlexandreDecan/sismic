@@ -62,7 +62,7 @@ ignore = [ "PIE790" ]
 pydocstyle.convention = "google"
 
 [tool.pyproject-fmt]
-max_supported_python = "3.14"
+max_supported_python = "3.15"
 table_format = "long"
 
 [tool.mypy]
