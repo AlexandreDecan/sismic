@@ -1,4 +1,4 @@
-# mypy: disable-error-code="operator"
+# ty: ignore[not-callable]
 from behave import given, then, when
 
 from .. import testing

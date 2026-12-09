@@ -30,7 +30,7 @@ def log_trace(interpreter: Interpreter) -> list[MacroStep]:
             trace.append(step)
         return step
 
-    interpreter.execute_once = new_func  # type: ignore
+    interpreter.execute_once = new_func
     return trace
 
 

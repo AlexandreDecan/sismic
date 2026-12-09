@@ -101,7 +101,7 @@ class PlantUMLExporter:
 
     def export_preamble(self):
         if self.statechart_preamble and self.statechart.preamble:
-            self.output(f"note top of {self.state_id(self.statechart.root)}")
+            self.output(f"note top of {self.state_id(self.statechart.root)}")  # type: ignore
             self.indent()
             self.output(self.statechart.preamble)
             self.deindent()

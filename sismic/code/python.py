@@ -103,7 +103,7 @@ class PythonEvaluator(Evaluator):
     ) -> None:
         self._context: dict[str, Any] = {}
         self._context.update(initial_context if initial_context else {})
-        self._interpreter = interpreter
+        self._interpreter: Any = interpreter
 
         # Precompiled code
         self._evaluable_code: dict[str, CodeType] = {}

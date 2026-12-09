@@ -1,7 +1,7 @@
 from collections import defaultdict
 
 
-def sorted_groupby(iterable, key=None, reverse=False):
+def sorted_groupby(iterable, key, reverse=False):
     """
     Return pairs (label, group) grouped and sorted by label = key(item).
     """

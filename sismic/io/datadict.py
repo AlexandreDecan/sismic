@@ -1,4 +1,3 @@
-# mypy: disable-error-code="arg-type"
 from collections.abc import Mapping
 from typing import Any, ClassVar, cast
 

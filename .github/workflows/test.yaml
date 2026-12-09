@@ -54,4 +54,4 @@ jobs:
           uv tool run ruff check
           uv tool run ruff format --check
       - name: Check Python static typing
-        run: uv run mypy sismic
+        run: uv run ty check

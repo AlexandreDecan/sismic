@@ -19,8 +19,8 @@ repos:
   - repo: local
     hooks:
       - id: type-checking
-        name: Type Checking (mypy)
-        entry: mypy
+        name: Type Checking (ty)
+        entry: ty check
         language: system
         types: [python]
         require_serial: true

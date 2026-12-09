@@ -1,4 +1,4 @@
-# mypy: disable-error-code="operator"
+# ty: ignore[not-callable]
 import os
 import shutil
 import tempfile

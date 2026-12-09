@@ -4,8 +4,8 @@ import pytest
 from ruamel import yaml
 
 from sismic.exceptions import StatechartError
-from sismic.io.datadict import import_from_dict
 from sismic.io import export_to_plantuml, export_to_yaml, import_from_yaml
+from sismic.io.datadict import import_from_dict
 from sismic.io.plantuml import cli
 from sismic.model import Statechart
 
@@ -226,7 +226,7 @@ class TestExportToPlantUML:
                         action: x += 1
                         contract:
                           - after: x == __old__.x + 1
-            """
+            """,
         )
         expected = r"""
 @startuml

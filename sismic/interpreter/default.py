@@ -346,7 +346,7 @@ class Interpreter:
                     "Evaluator.on_step_starts is deprecated since 1.4.0.",
                     DeprecationWarning,
                 )
-                self._evaluator.on_step_starts(event)
+                self._evaluator.on_step_starts(event)  # type: ignore
 
             executed_steps = []
             for step in computed_steps:
