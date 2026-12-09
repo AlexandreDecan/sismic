@@ -81,7 +81,3 @@ include = [ "sismic" ]
 
 [tool.ty.terminal]
 error-on-warning = true
-
-[[tool.ty.overrides]]
-include = [ "sismic/io/datadict.py" ]
-rules.invalid-argument-type = "ignore"

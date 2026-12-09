@@ -23,7 +23,7 @@ __all__ = ["export_to_dict", "import_from_dict"]
 
 
 class SCHEMA:
-    contract: ClassVar[dict] = {schema.Or("before", "after", "always"): schema.Use(str)}
+    contract: ClassVar[dict] = {schema.Or[Any]("before", "after", "always"): schema.Use(str)}
 
     transition: ClassVar[dict] = {
         schema.Optional("target"): schema.Use(str),
@@ -31,14 +31,14 @@ class SCHEMA:
         schema.Optional("guard"): schema.Use(str),
         schema.Optional("action"): schema.Use(str),
         schema.Optional("contract"): [contract],
-        schema.Optional("priority"): schema.Or(schema.Use(int), "high", "low"),
+        schema.Optional("priority"): schema.Or[Any](schema.Use(int), "high", "low"),
     }
 
     state: ClassVar[dict] = {}
     state.update(
         {
             "name": schema.Use(str),
-            schema.Optional("type"): schema.Or("final", "shallow history", "deep history"),
+            schema.Optional("type"): schema.Or[Any]("final", "shallow history", "deep history"),
             schema.Optional("on entry"): schema.Use(str),
             schema.Optional("on exit"): schema.Use(str),
             schema.Optional("transitions"): [transition],
