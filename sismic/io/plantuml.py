@@ -126,7 +126,6 @@ class PlantUMLExporter:
 
         self.indent()
 
-
         if self.state_action and isinstance(state, ActionStateMixin):
             # On entry, on exit
             if state.on_entry:
