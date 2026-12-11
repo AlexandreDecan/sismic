@@ -1,8 +1,8 @@
 Changelog
 =========
 
-1.6.15 (not yet released)
--------------------------
+1.7.0 (2026-12-11)
+------------------
 
  - (Added) Contracts of internal transitions are now exported to PlantUML (`#147 <https://github.com/AlexandreDecan/sismic/issues/147>`__).
  - (Fixed) State invariants and postconditions are now correctly exported to PlantUML (`#147 <https://github.com/AlexandreDecan/sismic/issues/147>`__).
@@ -10,6 +10,7 @@ Changelog
  - (Changed) Events sent by the statechart are immediately dispatched instead of being delayed to the end of the macro step (`#148 <https://github.com/AlexandreDecan/sismic/issues/148>`__).
  - (Changed) Drop support for Python 3.10 (EOL), add support for Python 3.15.
  - (Changed) Use `ty <https://github.com/astral-sh/ty>`__ instead of mypy for static type checking.
+ - (Changed) Use ``importlib.metadata`` instead of hard-coded values for dunder attributes in ``sismic`` module.
 
 1.6.14 (2026-10-05)
 -------------------

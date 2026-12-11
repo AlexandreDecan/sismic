@@ -4,7 +4,8 @@ requires = [ "uv-build>=0.12.1" ]
 
 [project]
 name = "sismic"
-version = "1.6.15"
+version = "1.7.0"
+authors = [{ name = "Alexandre Decan", email = "alexandre.decan@umons.ac.be" }]
 description = "Sismic Interactive Statechart Model Interpreter and Checker"
 readme = "README.rst"
 keywords = [ "harel", "interpreter", "machine", "model", "scxml", "state", "statechart", "uml" ]
@@ -43,6 +44,11 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/AlexandreDecan/sismic/"
+repository = "https://github.com/AlexandreDecan/sismic/"
+changelog = "https://github.com/AlexandreDecan/sismic/blob/master/CHANGELOG.rst"
+documentation = "https://sismic.readthedocs.io/en/latest/"
+issues = "https://github.com/AlexandreDecan/sismic/issues"
+funding = "https://github.com/sponsors/AlexandreDecan"
 
 [project.scripts]
 sismic-bdd = "sismic.bdd.__main__:cli"

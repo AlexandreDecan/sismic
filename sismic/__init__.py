@@ -1,6 +1,10 @@
+import importlib.metadata
+
 __package__ = "sismic"
-__version__ = "1.6.11"
-__licence__ = "LGPL3"
-__author__ = "Alexandre Decan"
-__url__ = "https://github.com/AlexandreDecan/sismic/"
-__description__ = "Sismic Interactive Statechart Model Interpreter and Checker"
+__version__ = importlib.metadata.version(__package__)
+__licence__ = importlib.metadata.metadata(__package__)["License"]
+__author__ = importlib.metadata.metadata(__package__)["Author"]
+__url__ = importlib.metadata.metadata(__package__)["Home-page"]
+__description__ = importlib.metadata.metadata(__package__)["Summary"]
+
+
