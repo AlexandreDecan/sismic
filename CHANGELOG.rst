@@ -10,7 +10,7 @@ Changelog
  - (Changed) Events sent by the statechart are immediately dispatched instead of being delayed to the end of the macro step (`#148 <https://github.com/AlexandreDecan/sismic/issues/148>`__).
  - (Changed) Drop support for Python 3.10 (EOL), add support for Python 3.15.
  - (Changed) Use `ty <https://github.com/astral-sh/ty>`__ instead of mypy for static type checking.
- - (Changed) Use ``importlib.metadata`` instead of hard-coded values for dunder attributes in ``sismic`` module.
+ - (Removed) Remove dunder attributes from the ``sismic`` module, use ``importlib.metadata`` instead.
 
 1.6.14 (2026-10-05)
 -------------------
