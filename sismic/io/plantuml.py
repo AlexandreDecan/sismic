@@ -126,13 +126,10 @@ class PlantUMLExporter:
 
         self.indent()
 
-        # Actions
-        has_actions = False
 
         if self.state_action and isinstance(state, ActionStateMixin):
             # On entry, on exit
             if state.on_entry:
-                has_actions = True
                 self.output(
                     "{} : **entry** / {}".format(
                         self.state_id(name),
@@ -140,7 +137,6 @@ class PlantUMLExporter:
                     ),
                 )
             if state.on_exit:
-                has_actions = True
                 self.output(
                     "{} : **exit** / {}".format(
                         self.state_id(name),
@@ -180,9 +176,6 @@ class PlantUMLExporter:
             and self.state_contracts
             and (state.preconditions or state.invariants or state.postconditions)
         ):
-            if has_actions:
-                self.output(f"{self.state_id(name)} : ")
-
             for cond in state.preconditions:
                 self.output(f"{self.state_id(name)} : **pre:** {cond}")
             for cond in state.invariants:
