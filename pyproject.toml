@@ -5,7 +5,6 @@ requires = [ "uv-build>=0.12.1" ]
 [project]
 name = "sismic"
 version = "1.7.0"
-authors = [{ name = "Alexandre Decan", email = "alexandre.decan@umons.ac.be" }]
 description = "Sismic Interactive Statechart Model Interpreter and Checker"
 readme = "README.rst"
 keywords = [ "harel", "interpreter", "machine", "model", "scxml", "state", "statechart", "uml" ]
@@ -41,6 +40,10 @@ dependencies = [
   "ruamel-yaml>=0.18.2",
   "schema>=0.5",
 ]
+
+[[project.authors]]
+name = "Alexandre Decan"
+email = "alexandre.decan@umons.ac.be"
 
 [project.urls]
 Homepage = "https://github.com/AlexandreDecan/sismic/"
