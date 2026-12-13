@@ -3,7 +3,8 @@ import pytest
 from sismic import code
 from sismic.code.python import FrozenContext
 from sismic.exceptions import CodeEvaluationError
-from sismic.interpreter import Event, InternalEvent, MetaEvent
+from sismic.interpreter import Event, InternalEvent, Interpreter, MetaEvent
+from sismic.io import import_from_yaml
 
 
 def test_dummy_evaluator(mocker):
@@ -90,6 +91,14 @@ class TestPythonEvaluator:
         with pytest.raises(CodeEvaluationError):
             evaluator._execute_code("x = x.y")
 
+    def test_syntax_error_in_condition(self, evaluator):
+        with pytest.raises(CodeEvaluationError, match=r"while evaluating 'x > \('"):
+            evaluator._evaluate_code("x > (")
+
+    def test_syntax_error_in_action(self, evaluator):
+        with pytest.raises(CodeEvaluationError, match="while executing 'x = = 1'"):
+            evaluator._execute_code("x = = 1")
+
     def test_send(self, evaluator):
         events = evaluator._execute_code("send('hello')")
         assert events == [InternalEvent("hello")]
@@ -117,3 +126,26 @@ class TestPythonEvaluator:
     )
     def test_access_outer_scope(self, evaluator):
         evaluator._execute_code("d = [x for x in range(10) if x != a]", additional_context={"a": 1})
+
+
+def test_syntax_error_in_guard_is_reported_as_code_evaluation_error():
+    statechart = import_from_yaml(
+        """
+        statechart:
+          name: syntax error in a guard
+          root state:
+            name: root
+            initial: s1
+            states:
+              - name: s1
+                transitions:
+                  - event: go
+                    guard: x > (
+                    target: s2
+              - name: s2
+        """
+    )
+    interpreter = Interpreter(statechart)
+    interpreter.queue("go")
+    with pytest.raises(CodeEvaluationError, match=r"while evaluating 'x > \('"):
+        interpreter.execute()

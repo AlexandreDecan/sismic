@@ -142,10 +142,6 @@ class PythonEvaluator(Evaluator):
         if code is None:
             return True
 
-        compiled_code = self._evaluable_code.get(code, None)
-        if compiled_code is None:
-            compiled_code = self._evaluable_code.setdefault(code, compile(code, "<string>", "eval"))
-
         exposed_context = {
             "active": lambda s: s in self._interpreter.configuration,
             "time": self._interpreter.time,
@@ -153,6 +149,12 @@ class PythonEvaluator(Evaluator):
         exposed_context.update(additional_context if additional_context is not None else {})
 
         try:
+            # Compiled here, so that a syntax error is also reported as a CodeEvaluationError
+            compiled_code = self._evaluable_code.get(code, None)
+            if compiled_code is None:
+                compiled_code = self._evaluable_code.setdefault(
+                    code, compile(code, "<string>", "eval")
+                )
             return bool(eval(compiled_code, exposed_context, self._context))
         except Exception as e:
             raise CodeEvaluationError(f"'{e}' occurred while evaluating '{code}'") from e
@@ -173,13 +175,6 @@ class PythonEvaluator(Evaluator):
         if code is None:
             return []
 
-        compiled_code = self._executable_code.get(code, None)
-        if compiled_code is None:
-            compiled_code = self._executable_code.setdefault(
-                code,
-                compile(code, "<string>", "exec"),
-            )
-
         sent_events: list[Event] = []
 
         exposed_context = {
@@ -192,6 +187,13 @@ class PythonEvaluator(Evaluator):
         exposed_context.update(additional_context if additional_context is not None else {})
 
         try:
+            # Compiled here, so that a syntax error is also reported as a CodeEvaluationError
+            compiled_code = self._executable_code.get(code, None)
+            if compiled_code is None:
+                compiled_code = self._executable_code.setdefault(
+                    code,
+                    compile(code, "<string>", "exec"),
+                )
             exec(compiled_code, exposed_context, self._context)  # noqa
             return sent_events
         except Exception as e:
