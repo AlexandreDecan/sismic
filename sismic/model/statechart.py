@@ -51,11 +51,16 @@ class Statechart:
         return None
 
     @property
-    def preamble(self):
+    def preamble(self) -> str | None:
         """
-        Preamble code
+        Preamble code. It can be changed: the new preamble is used by the interpreters that are
+        created afterwards (the preamble is executed when an interpreter is created).
         """
         return self._preamble
+
+    @preamble.setter
+    def preamble(self, preamble: str | None) -> None:
+        self._preamble = preamble
 
     def __repr__(self):
         return f"{self.__class__.__name__}({self.name!r})"
