@@ -20,7 +20,8 @@ class Statechart:
 
     :param name: Name of this statechart
     :param description: optional description
-    :param preamble: code to execute to bootstrap the statechart
+    :param preamble: code to execute to bootstrap the statechart. It is executed when an
+        interpreter is created, so changing it only affects the interpreters created afterwards.
     """
 
     def __init__(
@@ -31,7 +32,7 @@ class Statechart:
     ) -> None:
         self.name = name
         self.description = description
-        self._preamble = preamble
+        self.preamble = preamble
 
         self._states: dict[str, StateMixin] = {}
         self._parent: dict[str, str | None] = {}
@@ -49,18 +50,6 @@ class Statechart:
             if parent is None:
                 return name
         return None
-
-    @property
-    def preamble(self) -> str | None:
-        """
-        Preamble code. It can be changed: the new preamble is used by the interpreters that are
-        created afterwards (the preamble is executed when an interpreter is created).
-        """
-        return self._preamble
-
-    @preamble.setter
-    def preamble(self, preamble: str | None) -> None:
-        self._preamble = preamble
 
     def __repr__(self):
         return f"{self.__class__.__name__}({self.name!r})"

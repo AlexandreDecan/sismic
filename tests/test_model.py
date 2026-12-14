@@ -114,16 +114,15 @@ class TestStatechartTraveral:
 
 
 class TestStatechartPreamble:
-    def test_change_preamble(self):
+    def test_preamble_is_executed_when_an_interpreter_is_created(self):
         statechart = Statechart("test", preamble="x = 1")
         statechart.add_state(BasicState("root"), None)
         before = Interpreter(statechart)
 
         statechart.preamble = "x = 2"
 
-        assert statechart.preamble == "x = 2"
+        assert before.context["x"] == 1  # already created: not affected by the new preamble
         assert Interpreter(statechart).context["x"] == 2
-        assert before.context["x"] == 1  # the preamble is executed when an interpreter is created
 
 
 class TestStatechartValidate:
