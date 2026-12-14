@@ -1,6 +1,14 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+ - (Added) The preamble of a statechart can now be changed through its ``preamble`` attribute. Changes only affect interpreters created afterwards (`#157 <https://github.com/AlexandreDecan/sismic/issues/157>`__, Tom Mens).
+ - (Fixed) Syntax errors in code are now reported as ``CodeEvaluationError`` (`#158 <https://github.com/AlexandreDecan/sismic/issues/158>`__, Tom Mens).
+ - (Fixed) ``data`` is now rejected as an event parameter (a ``TypeError`` is raised), since it is a reserved name (`#156 <https://github.com/AlexandreDecan/sismic/issues/156>`__, Tom Mens).
+ - (Fixed) Document the reserved event parameter names and the ``delay`` parameter of ``send()`` (`#155 <https://github.com/AlexandreDecan/sismic/issues/155>`__, `#156 <https://github.com/AlexandreDecan/sismic/issues/156>`__, Tom Mens).
+
 1.7.0 (2026-12-11)
 ------------------
 
