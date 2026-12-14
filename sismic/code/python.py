@@ -1,7 +1,7 @@
 import copy
 from collections.abc import Iterator, Mapping
 from types import CodeType
-from typing import Any
+from typing import Any, Literal
 
 from ..exceptions import CodeEvaluationError
 from ..model import Event, InternalEvent, MetaEvent, Statechart, Transition
@@ -135,33 +135,36 @@ class PythonEvaluator(Evaluator):
         :param statechart: statechart whose code is compiled
         :raise CodeEvaluationError: if a piece of code contains a syntax error
         """
-        self._precompile(statechart.preamble, "exec", "the preamble")
+        # (code, "eval" for a condition or "exec" for code to execute, where the code comes from)
+        pieces: list[tuple[str | None, Literal["eval", "exec"], str]] = [
+            (statechart.preamble, "exec", "the preamble")
+        ]
+        elements: list[tuple[Any, str]] = []
         for name in statechart.states:
             state = statechart.state_for(name)
-            self._precompile(getattr(state, "on_entry", None), "exec", f"on entry of state {name}")
-            self._precompile(getattr(state, "on_exit", None), "exec", f"on exit of state {name}")
-            self._precompile_contracts(state, f"state {name}")
+            pieces.append((getattr(state, "on_entry", None), "exec", f"on entry of state {name}"))
+            pieces.append((getattr(state, "on_exit", None), "exec", f"on exit of state {name}"))
+            elements.append((state, f"state {name}"))
         for transition in statechart.transitions:
-            self._precompile(transition.guard, "eval", f"guard of transition {transition}")
-            self._precompile(transition.action, "exec", f"action of transition {transition}")
-            self._precompile_contracts(transition, f"transition {transition}")
+            pieces.append((transition.guard, "eval", f"guard of transition {transition}"))
+            pieces.append((transition.action, "exec", f"action of transition {transition}"))
+            elements.append((transition, f"transition {transition}"))
+        for element, description in elements:
+            for kind in ("preconditions", "postconditions", "invariants"):
+                for condition in getattr(element, kind, []):
+                    pieces.append((condition, "eval", f"{kind[:-1]} of {description}"))
 
-    def _precompile_contracts(self, element: Any, description: str) -> None:
-        for kind in ("preconditions", "postconditions", "invariants"):
-            for condition in getattr(element, kind, []):
-                self._precompile(condition, "eval", f"{kind[:-1]} of {description}")
+        for code, mode, description in pieces:
+            if code is None:
+                continue
+            try:
+                self._compile(code, mode)
+            except Exception as e:
+                raise CodeEvaluationError(
+                    f"'{e}' occurred while compiling '{code}' ({description})"
+                ) from e
 
-    def _precompile(self, code: str | None, mode: str, description: str) -> None:
-        if code is None:
-            return
-        try:
-            self._compile(code, mode)
-        except Exception as e:
-            raise CodeEvaluationError(
-                f"'{e}' occurred while compiling '{code}' ({description})"
-            ) from e
-
-    def _compile(self, code: str, mode: str) -> CodeType:
+    def _compile(self, code: str, mode: Literal["eval", "exec"]) -> CodeType:
         """
         Return the compiled code, compiling it if it was not compiled yet.
 
