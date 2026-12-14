@@ -82,9 +82,9 @@ class PythonEvaluator(Evaluator):
           according to Interpreter's clock.
     - On contract (except preconditions) evaluation:
         - A variable *__old__* that has an attribute *x* for every *x* in the context when either
-          the state was entered (if the condition involves a state) or before the transition is processed
-          (if the condition involves a transition). The value of *__old__.x* is a shallow copy
-          of *x* at that time.
+          the state was entered, before the *on entry* action of the state (if the condition
+          involves a state), or before the transition is processed (if the condition involves a
+          transition). The value of *__old__.x* is a shallow copy of *x* at that time.
     - On contract evaluation:
         - A *sent(name: str) -> bool* function that takes an event name and return True if an
           event with the same name was sent during the current step.
