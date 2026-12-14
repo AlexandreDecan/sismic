@@ -1,3 +1,6 @@
+import functools
+import re
+
 import pytest
 
 from sismic import code
@@ -42,7 +45,7 @@ class TestPythonEvaluator:
         interpreter.statechart = mocker.MagicMock()
         interpreter.configuration = []
 
-        return code.PythonEvaluator(interpreter, initial_context=context)
+        return code.PythonEvaluator(interpreter, initial_context=context, precompile=False)
 
     @pytest.fixture
     def interpreter(self, evaluator):
@@ -145,7 +148,68 @@ def test_syntax_error_in_guard_is_reported_as_code_evaluation_error():
               - name: s2
         """
     )
-    interpreter = Interpreter(statechart)
+    # Without precompilation, the syntax error is reported when the guard is evaluated
+    evaluator_klass = functools.partial(code.PythonEvaluator, precompile=False)
+    interpreter = Interpreter(statechart, evaluator_klass=evaluator_klass)
     interpreter.queue("go")
     with pytest.raises(CodeEvaluationError, match=r"while evaluating 'x > \('"):
         interpreter.execute()
+
+
+PRECOMPILATION_STATECHART = """
+    statechart:
+      name: precompilation
+      preamble: {preamble}
+      root state:
+        name: root
+        initial: s1
+        states:
+          - name: s1
+            on entry: {on_entry}
+            on exit: {on_exit}
+            contract:
+              - always: {invariant}
+            transitions:
+              - event: go
+                guard: {guard}
+                target: s2
+                action: {action}
+          - name: s2
+    """
+VALID_CODE = {
+    "preamble": "x = 0",
+    "on_entry": "x = 1",
+    "on_exit": "x = 2",
+    "invariant": "x >= 0",
+    "guard": "x > 0",
+    "action": "x = 3",
+}
+
+
+class TestPrecompilation:
+    def statechart(self, **faulty_code):
+        return import_from_yaml(PRECOMPILATION_STATECHART.format(**{**VALID_CODE, **faulty_code}))
+
+    @pytest.mark.parametrize(
+        "field, faulty_code",
+        [
+            ("preamble", "x = = 0"),
+            ("on_entry", "x = = 1"),
+            ("on_exit", "x = = 2"),
+            ("invariant", "x >= ("),
+            ("guard", "x > ("),
+            ("action", "x = = 3"),
+        ],
+    )
+    def test_syntax_errors_are_reported_when_the_interpreter_is_created(self, field, faulty_code):
+        statechart = self.statechart(**{field: faulty_code})
+        with pytest.raises(
+            CodeEvaluationError, match=re.escape(f"while compiling '{faulty_code}'")
+        ):
+            Interpreter(statechart)
+
+    def test_all_code_is_compiled_when_the_interpreter_is_created(self):
+        interpreter = Interpreter(self.statechart())
+        evaluator = interpreter._evaluator
+        assert set(evaluator._evaluable_code) == {"x >= 0", "x > 0"}
+        assert set(evaluator._executable_code) == {"x = 0", "x = 1", "x = 2", "x = 3"}

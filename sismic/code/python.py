@@ -4,7 +4,7 @@ from types import CodeType
 from typing import Any
 
 from ..exceptions import CodeEvaluationError
-from ..model import Event, InternalEvent, MetaEvent, Transition
+from ..model import Event, InternalEvent, MetaEvent, Statechart, Transition
 from . import Evaluator
 
 __all__ = ["PythonEvaluator"]
@@ -91,9 +91,17 @@ class PythonEvaluator(Evaluator):
     If an exception occurred while executing or evaluating a piece of code, it is propagated by the
     evaluator.
 
+    By default, all the code of the statechart is compiled when the evaluator is created (see
+    *precompile*), so that syntax errors are reported before the statechart is executed. To compile
+    each piece of code only when it is used for the first time, set *precompile* to False, e.g. by
+    passing *functools.partial(PythonEvaluator, precompile=False)* as *evaluator_klass* to the
+    interpreter.
+
     :param interpreter: the interpreter that will use this evaluator,
         is expected to be an *Interpreter* instance
     :param initial_context: a dictionary that will be used as *__locals__*
+    :param precompile: compile all the code of the statechart of the interpreter when the
+        evaluator is created (default: True)
     """
 
     def __init__(
@@ -101,6 +109,7 @@ class PythonEvaluator(Evaluator):
         interpreter=None,
         *,
         initial_context: Mapping[str, Any] | None = None,
+        precompile: bool = True,
     ) -> None:
         self._context: dict[str, Any] = {}
         self._context.update(initial_context if initial_context else {})
@@ -112,6 +121,59 @@ class PythonEvaluator(Evaluator):
 
         # Frozen context for __old__
         self._memory: dict[int, FrozenContext] = {}
+
+        if precompile and interpreter is not None:
+            self.precompile(interpreter.statechart)
+
+    def precompile(self, statechart: Statechart) -> None:
+        """
+        Compile all the code of given statechart: preamble, entry and exit actions, guards and
+        actions of transitions, and contracts. Syntax errors are thus reported before the
+        statechart is executed. The compiled code is kept, and used when the code is evaluated or
+        executed.
+
+        :param statechart: statechart whose code is compiled
+        :raise CodeEvaluationError: if a piece of code contains a syntax error
+        """
+        self._precompile(statechart.preamble, "exec", "the preamble")
+        for name in statechart.states:
+            state = statechart.state_for(name)
+            self._precompile(getattr(state, "on_entry", None), "exec", f"on entry of state {name}")
+            self._precompile(getattr(state, "on_exit", None), "exec", f"on exit of state {name}")
+            self._precompile_contracts(state, f"state {name}")
+        for transition in statechart.transitions:
+            self._precompile(transition.guard, "eval", f"guard of transition {transition}")
+            self._precompile(transition.action, "exec", f"action of transition {transition}")
+            self._precompile_contracts(transition, f"transition {transition}")
+
+    def _precompile_contracts(self, element: Any, description: str) -> None:
+        for kind in ("preconditions", "postconditions", "invariants"):
+            for condition in getattr(element, kind, []):
+                self._precompile(condition, "eval", f"{kind[:-1]} of {description}")
+
+    def _precompile(self, code: str | None, mode: str, description: str) -> None:
+        if code is None:
+            return
+        try:
+            self._compile(code, mode)
+        except Exception as e:
+            raise CodeEvaluationError(
+                f"'{e}' occurred while compiling '{code}' ({description})"
+            ) from e
+
+    def _compile(self, code: str, mode: str) -> CodeType:
+        """
+        Return the compiled code, compiling it if it was not compiled yet.
+
+        :param code: code to compile
+        :param mode: "eval" for a condition, "exec" for a piece of code to execute
+        :return: compiled code
+        """
+        cache = self._evaluable_code if mode == "eval" else self._executable_code
+        compiled_code = cache.get(code, None)
+        if compiled_code is None:
+            compiled_code = cache.setdefault(code, compile(code, "<string>", mode))
+        return compiled_code
 
     @property
     def context(self) -> Mapping:
@@ -151,11 +213,7 @@ class PythonEvaluator(Evaluator):
 
         try:
             # Compiled here, so that a syntax error is also reported as a CodeEvaluationError
-            compiled_code = self._evaluable_code.get(code, None)
-            if compiled_code is None:
-                compiled_code = self._evaluable_code.setdefault(
-                    code, compile(code, "<string>", "eval")
-                )
+            compiled_code = self._compile(code, "eval")
             return bool(eval(compiled_code, exposed_context, self._context))
         except Exception as e:
             raise CodeEvaluationError(f"'{e}' occurred while evaluating '{code}'") from e
@@ -189,12 +247,7 @@ class PythonEvaluator(Evaluator):
 
         try:
             # Compiled here, so that a syntax error is also reported as a CodeEvaluationError
-            compiled_code = self._executable_code.get(code, None)
-            if compiled_code is None:
-                compiled_code = self._executable_code.setdefault(
-                    code,
-                    compile(code, "<string>", "exec"),
-                )
+            compiled_code = self._compile(code, "exec")
             exec(compiled_code, exposed_context, self._context)  # noqa
             return sent_events
         except Exception as e:
