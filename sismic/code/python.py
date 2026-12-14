@@ -55,10 +55,11 @@ class PythonEvaluator(Evaluator):
           if and only if this state is currently active, ie. it is in the active configuration of
           the ``Interpreter`` instance that makes use of this evaluator.
     - On code execution:
-        - A *send(name: str, **kwargs) -> None* function that takes an event name and additional
-          keyword parameters and raises an internal event with it. Raised events are propagated to
-          bound statecharts as external events and to the current statechart as internal event.
-          If delay is provided, a delayed event is created.
+        - A *send(name: str, delay: float = 0, **kwargs) -> None* function that takes an event
+          name and additional keyword parameters and raises an internal event with it. Raised
+          events are propagated to bound statecharts as external events and to the current
+          statechart as internal event. If *delay* is provided, a delayed event is created: it is
+          only processed once *delay* seconds (according to the interpreter's clock) have elapsed.
         - A *notify(name: str, **kwargs) -> None* function that takes an event name and additional
           keyword parameters and raises a meta-event with it. Meta-events are only sent to bound
           property statecharts.
