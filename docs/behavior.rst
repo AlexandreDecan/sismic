@@ -154,9 +154,11 @@ statechart-specific steps.
 By convention, steps starting with *given* or *when* correspond to actions that must be applied on the statechart,
 while steps starting with *then* correspond to assertions about the execution or the current state of the statechart.
 More precisely, (1) all *given* or *when* steps implicitly call the :py:meth:`~sismic.interpreter.Interpreter.execute`
-method of the underlying interpreter, (2) all *when* steps capture the output of these calls, and (3) we developed all
-predefined *then* steps to assert things based on the captured output (implying that only the steps that start
-with *when* will be monitored in practice).
+method of the underlying interpreter, (2) all *when* steps capture the output of these calls, and (3) the predefined
+*then* steps about what happened (a state is entered or exited, an event is fired) assert things based on the
+captured output (implying that only the steps that start with *when* will be monitored in practice), while the
+other predefined *then* steps (a state is active, a variable has a value, an expression holds, the statechart is
+in a final configuration) assert things about the current state of the statechart.
 
 The captured output (the monitored trace) contains the macro steps executed by the *when* steps since the last
 *then* step: a *then* step stops the monitoring, and the next *when* step starts a new monitored trace.
