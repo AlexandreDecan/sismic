@@ -1,7 +1,7 @@
 import pytest
 
 from sismic.exceptions import StatechartError
-from sismic.interpreter import Event
+from sismic.interpreter import Event, InternalEvent, MetaEvent
 from sismic.model import BasicState, CompoundState, Statechart, Transition
 
 
@@ -35,6 +35,11 @@ class TestEvents:
     def test_cannot_use_name_as_parameter(self):
         with pytest.raises(TypeError):
             Event("test", name="fail")
+
+    @pytest.mark.parametrize("klass", [Event, InternalEvent, MetaEvent])
+    def test_cannot_use_data_as_parameter(self, klass):
+        with pytest.raises(TypeError, match="'data' is a reserved name"):
+            klass("test", data="fail")
 
 
 class TestStatechartTraveral:

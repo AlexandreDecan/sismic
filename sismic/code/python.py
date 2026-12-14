@@ -60,9 +60,12 @@ class PythonEvaluator(Evaluator):
           events are propagated to bound statecharts as external events and to the current
           statechart as internal event. If *delay* is provided, a delayed event is created: it is
           only processed once *delay* seconds (according to the interpreter's clock) have elapsed.
+          Notice that *name* and *data* are reserved and cannot be used as keyword parameters
+          (see :py:class:`~sismic.model.Event`).
         - A *notify(name: str, **kwargs) -> None* function that takes an event name and additional
           keyword parameters and raises a meta-event with it. Meta-events are only sent to bound
-          property statecharts.
+          property statecharts. As for *send*, *name* and *data* are reserved, and a *delay*
+          parameter delays the meta-event.
         - If the code is related to a transition, the *event: Event* that fires the transition
           is exposed.
         - A *setdefault(name:str, value: Any) -> Any* function that defines and returns variable
