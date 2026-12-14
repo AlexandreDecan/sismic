@@ -1,7 +1,7 @@
 import pytest
 
 from sismic.exceptions import StatechartError
-from sismic.interpreter import Event, InternalEvent, MetaEvent
+from sismic.interpreter import Event, InternalEvent, Interpreter, MetaEvent
 from sismic.model import BasicState, CompoundState, Statechart, Transition
 
 
@@ -116,6 +116,18 @@ class TestStatechartTraveral:
         with pytest.raises(StatechartError) as e:
             sc.add_state(root, None)
         assert "already exists!" in str(e.value)
+
+
+class TestStatechartPreamble:
+    def test_preamble_is_executed_when_an_interpreter_is_created(self):
+        statechart = Statechart("test", preamble="x = 1")
+        statechart.add_state(BasicState("root"), None)
+        before = Interpreter(statechart)
+
+        statechart.preamble = "x = 2"
+
+        assert before.context["x"] == 1  # already created: not affected by the new preamble
+        assert Interpreter(statechart).context["x"] == 2
 
 
 class TestStatechartValidate:
