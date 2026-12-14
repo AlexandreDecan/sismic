@@ -171,6 +171,8 @@ Given/when I send event {name}
 Given/when I send event {name} with {parameter}={value}
 
     This step queues an event with provided name and parameter.
+    As for :py:meth:`~sismic.interpreter.Interpreter.queue`, a *delay* parameter delays the event,
+    and *name* and *data* are reserved and cannot be used as parameter names.
     More than one parameter can be specified when using Gherkin tables, as follows:
 
     .. literalinclude:: examples/elevator/elevator.feature

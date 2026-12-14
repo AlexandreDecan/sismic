@@ -103,6 +103,11 @@ class TestPythonEvaluator:
         events = evaluator._execute_code("send('hello')")
         assert events == [InternalEvent("hello")]
 
+    @pytest.mark.parametrize("function", ["send", "notify"])
+    def test_reserved_name_as_event_parameter(self, evaluator, function):
+        with pytest.raises(CodeEvaluationError, match="'data' is a reserved name"):
+            evaluator._execute_code(f"{function}('hello', data=1)")
+
     def test_send_with_delay(self, evaluator):
         events = evaluator._execute_code("send('hello', delay=5)")
         event = events[0]
