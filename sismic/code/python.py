@@ -1,7 +1,7 @@
 import copy
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from types import CodeType
-from typing import Any, Literal
+from typing import Any
 
 from ..exceptions import CodeEvaluationError
 from ..model import Event, InternalEvent, MetaEvent, Statechart, Transition
@@ -135,47 +135,63 @@ class PythonEvaluator(Evaluator):
         :param statechart: statechart whose code is compiled
         :raise CodeEvaluationError: if a piece of code contains a syntax error
         """
-        # (code, "eval" for a condition or "exec" for code to execute, where the code comes from)
-        pieces: list[tuple[str | None, Literal["eval", "exec"], str]] = [
-            (statechart.preamble, "exec", "the preamble")
+        condition, execution = self.precompile_condition, self.precompile_execution
+        # (code, how to compile it, where the code comes from)
+        pieces: list[tuple[str | None, Callable[[str], CodeType], str]] = [
+            (statechart.preamble, execution, "the preamble")
         ]
         elements: list[tuple[Any, str]] = []
         for name in statechart.states:
             state = statechart.state_for(name)
-            pieces.append((getattr(state, "on_entry", None), "exec", f"on entry of state {name}"))
-            pieces.append((getattr(state, "on_exit", None), "exec", f"on exit of state {name}"))
+            pieces.append(
+                (getattr(state, "on_entry", None), execution, f"on entry of state {name}")
+            )
+            pieces.append((getattr(state, "on_exit", None), execution, f"on exit of state {name}"))
             elements.append((state, f"state {name}"))
         for transition in statechart.transitions:
-            pieces.append((transition.guard, "eval", f"guard of transition {transition}"))
-            pieces.append((transition.action, "exec", f"action of transition {transition}"))
+            pieces.append((transition.guard, condition, f"guard of transition {transition}"))
+            pieces.append((transition.action, execution, f"action of transition {transition}"))
             elements.append((transition, f"transition {transition}"))
         for element, description in elements:
             for kind in ("preconditions", "postconditions", "invariants"):
-                for condition in getattr(element, kind, []):
-                    pieces.append((condition, "eval", f"{kind[:-1]} of {description}"))
+                for code in getattr(element, kind, []):
+                    pieces.append((code, condition, f"{kind[:-1]} of {description}"))
 
-        for code, mode, description in pieces:
+        for code, compile_code, description in pieces:
             if code is None:
                 continue
             try:
-                self._compile(code, mode)
+                compile_code(code)
             except Exception as e:
                 raise CodeEvaluationError(
                     f"'{e}' occurred while compiling '{code}' ({description})"
                 ) from e
 
-    def _compile(self, code: str, mode: Literal["eval", "exec"]) -> CodeType:
+    def precompile_condition(self, code: str) -> CodeType:
         """
-        Return the compiled code, compiling it if it was not compiled yet.
+        Compile a condition (guard or contract) to be evaluated, if it was not compiled yet.
+
+        :param code: condition to compile
+        :return: compiled condition
+        """
+        compiled_code = self._evaluable_code.get(code, None)
+        if compiled_code is None:
+            compiled_code = self._evaluable_code.setdefault(code, compile(code, "<string>", "eval"))
+        return compiled_code
+
+    def precompile_execution(self, code: str) -> CodeType:
+        """
+        Compile code to be executed (preamble, action, entry or exit action), if it was not
+        compiled yet.
 
         :param code: code to compile
-        :param mode: "eval" for a condition, "exec" for a piece of code to execute
         :return: compiled code
         """
-        cache = self._evaluable_code if mode == "eval" else self._executable_code
-        compiled_code = cache.get(code, None)
+        compiled_code = self._executable_code.get(code, None)
         if compiled_code is None:
-            compiled_code = cache.setdefault(code, compile(code, "<string>", mode))
+            compiled_code = self._executable_code.setdefault(
+                code, compile(code, "<string>", "exec")
+            )
         return compiled_code
 
     @property
@@ -216,7 +232,7 @@ class PythonEvaluator(Evaluator):
 
         try:
             # Compiled here, so that a syntax error is also reported as a CodeEvaluationError
-            compiled_code = self._compile(code, "eval")
+            compiled_code = self.precompile_condition(code)
             return bool(eval(compiled_code, exposed_context, self._context))
         except Exception as e:
             raise CodeEvaluationError(f"'{e}' occurred while evaluating '{code}'") from e
@@ -250,7 +266,7 @@ class PythonEvaluator(Evaluator):
 
         try:
             # Compiled here, so that a syntax error is also reported as a CodeEvaluationError
-            compiled_code = self._compile(code, "exec")
+            compiled_code = self.precompile_execution(code)
             exec(compiled_code, exposed_context, self._context)  # noqa
             return sent_events
         except Exception as e:
