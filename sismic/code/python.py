@@ -55,13 +55,17 @@ class PythonEvaluator(Evaluator):
           if and only if this state is currently active, ie. it is in the active configuration of
           the ``Interpreter`` instance that makes use of this evaluator.
     - On code execution:
-        - A *send(name: str, **kwargs) -> None* function that takes an event name and additional
-          keyword parameters and raises an internal event with it. Raised events are propagated to
-          bound statecharts as external events and to the current statechart as internal event.
-          If delay is provided, a delayed event is created.
+        - A *send(name: str, delay: float = 0, **kwargs) -> None* function that takes an event
+          name and additional keyword parameters and raises an internal event with it. Raised
+          events are propagated to bound statecharts as external events and to the current
+          statechart as internal event. If *delay* is provided, a delayed event is created: it is
+          only processed once *delay* seconds (according to the interpreter's clock) have elapsed.
+          Notice that *name* and *data* are reserved and cannot be used as keyword parameters
+          (see :py:class:`~sismic.model.Event`).
         - A *notify(name: str, **kwargs) -> None* function that takes an event name and additional
           keyword parameters and raises a meta-event with it. Meta-events are only sent to bound
-          property statecharts.
+          property statecharts. As for *send*, *name* and *data* are reserved, and a *delay*
+          parameter delays the meta-event.
         - If the code is related to a transition, the *event: Event* that fires the transition
           is exposed.
         - A *setdefault(name:str, value: Any) -> Any* function that defines and returns variable
@@ -142,10 +146,6 @@ class PythonEvaluator(Evaluator):
         if code is None:
             return True
 
-        compiled_code = self._evaluable_code.get(code, None)
-        if compiled_code is None:
-            compiled_code = self._evaluable_code.setdefault(code, compile(code, "<string>", "eval"))
-
         exposed_context = {
             "active": lambda s: s in self._interpreter.configuration,
             "time": self._interpreter.time,
@@ -153,6 +153,12 @@ class PythonEvaluator(Evaluator):
         exposed_context.update(additional_context if additional_context is not None else {})
 
         try:
+            # Compiled here, so that a syntax error is also reported as a CodeEvaluationError
+            compiled_code = self._evaluable_code.get(code, None)
+            if compiled_code is None:
+                compiled_code = self._evaluable_code.setdefault(
+                    code, compile(code, "<string>", "eval")
+                )
             return bool(eval(compiled_code, exposed_context, self._context))
         except Exception as e:
             raise CodeEvaluationError(f"'{e}' occurred while evaluating '{code}'") from e
@@ -173,13 +179,6 @@ class PythonEvaluator(Evaluator):
         if code is None:
             return []
 
-        compiled_code = self._executable_code.get(code, None)
-        if compiled_code is None:
-            compiled_code = self._executable_code.setdefault(
-                code,
-                compile(code, "<string>", "exec"),
-            )
-
         sent_events: list[Event] = []
 
         exposed_context = {
@@ -192,6 +191,13 @@ class PythonEvaluator(Evaluator):
         exposed_context.update(additional_context if additional_context is not None else {})
 
         try:
+            # Compiled here, so that a syntax error is also reported as a CodeEvaluationError
+            compiled_code = self._executable_code.get(code, None)
+            if compiled_code is None:
+                compiled_code = self._executable_code.setdefault(
+                    code,
+                    compile(code, "<string>", "exec"),
+                )
             exec(compiled_code, exposed_context, self._context)  # noqa
             return sent_events
         except Exception as e:
