@@ -158,6 +158,14 @@ method of the underlying interpreter, (2) all *when* steps capture the output of
 predefined *then* steps to assert things based on the captured output (implying that only the steps that start
 with *when* will be monitored in practice).
 
+The captured output (the monitored trace) contains the macro steps executed by the *when* steps since the last
+*then* step: a *then* step stops the monitoring, and the next *when* step starts a new monitored trace.
+The macro steps executed by *given* steps are never part of it.
+Since every *given* or *when* step executes the statechart (including *I do nothing*), the statechart enters its
+initial configuration during the first step of the scenario. Entering the initial configuration (including the
+events sent by the *on entry* actions) is therefore part of the monitored trace if the scenario starts with a
+*when* step, and not if it starts with a *given* step.
+
 
 "Given" and "when" steps
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -173,6 +181,7 @@ Given/when I send event {name} with {parameter}={value}
     This step queues an event with provided name and parameter.
     As for :py:meth:`~sismic.interpreter.Interpreter.queue`, a *delay* parameter delays the event,
     and *name* and *data* are reserved and cannot be used as parameter names.
+    The value is a Python expression: strings must be quoted (e.g., ``reason='user'``), also in Gherkin tables.
     More than one parameter can be specified when using Gherkin tables, as follows:
 
     .. literalinclude:: examples/elevator/elevator.feature
@@ -185,12 +194,15 @@ Given/when I wait {seconds:g} seconds
 
 Given/when I wait {seconds:g} second
 
-    These steps increase the internal clock of the interpreter.
+    These steps increase the internal clock of the interpreter, in one pass: the statechart is then executed once,
+    at the new time. If the statechart should rather be executed at every second, use for instance
+    *I repeat "I wait 1 second" 10 times*.
 
 
 Given/when I do nothing
 
-    This step does nothing. It's main usage is when assertions using *then* steps are written as first steps
+    This step sends no event, but, as every *given* or *when* step, it executes the statechart.
+    Its main usage is when assertions using *then* steps are written as first steps
     of a scenario. As they require a *when* step to be present, use "when I do nothing".
 
 
