@@ -1,7 +1,7 @@
 import copy
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from types import CodeType
-from typing import Any
+from typing import Any, Literal
 
 from ..exceptions import CodeEvaluationError
 from ..model import Event, InternalEvent, MetaEvent, Statechart, Transition
@@ -115,84 +115,53 @@ class PythonEvaluator(Evaluator):
         self._context.update(initial_context if initial_context else {})
         self._interpreter: Any = interpreter
 
-        # Precompiled code
-        self._evaluable_code: dict[str, CodeType] = {}
-        self._executable_code: dict[str, CodeType] = {}
+        # Compiled code, by mode ("eval" for conditions, "exec" for code to execute), then by code
+        self._compiled_code: dict[str, dict[str, CodeType]] = {"eval": {}, "exec": {}}
 
         # Frozen context for __old__
         self._memory: dict[int, FrozenContext] = {}
 
         if precompile and interpreter is not None:
-            self.precompile(interpreter.statechart)
+            self._precompile(interpreter.statechart)
 
-    def precompile(self, statechart: Statechart) -> None:
+    def _precompile(self, statechart: Statechart) -> None:
         """
         Compile all the code of given statechart: preamble, entry and exit actions, guards and
-        actions of transitions, and contracts. Syntax errors are thus reported before the
-        statechart is executed. The compiled code is kept, and used when the code is evaluated or
-        executed.
+        actions of transitions, and contracts.
 
         :param statechart: statechart whose code is compiled
         :raise CodeEvaluationError: if a piece of code contains a syntax error
         """
-        condition, execution = self.precompile_condition, self.precompile_execution
-        # (code, how to compile it, where the code comes from)
-        pieces: list[tuple[str | None, Callable[[str], CodeType], str]] = [
-            (statechart.preamble, execution, "the preamble")
-        ]
-        elements: list[tuple[Any, str]] = []
-        for name in statechart.states:
-            state = statechart.state_for(name)
-            pieces.append(
-                (getattr(state, "on_entry", None), execution, f"on entry of state {name}")
-            )
-            pieces.append((getattr(state, "on_exit", None), execution, f"on exit of state {name}"))
-            elements.append((state, f"state {name}"))
-        for transition in statechart.transitions:
-            pieces.append((transition.guard, condition, f"guard of transition {transition}"))
-            pieces.append((transition.action, execution, f"action of transition {transition}"))
-            elements.append((transition, f"transition {transition}"))
-        for element, description in elements:
-            for kind in ("preconditions", "postconditions", "invariants"):
-                for code in getattr(element, kind, []):
-                    pieces.append((code, condition, f"{kind[:-1]} of {description}"))
+        states = [statechart.state_for(name) for name in statechart.states]
+        try:
+            self._compile(statechart.preamble, "exec")
+            for state in states:
+                self._compile(getattr(state, "on_entry", None), "exec")
+                self._compile(getattr(state, "on_exit", None), "exec")
+            for transition in statechart.transitions:
+                self._compile(transition.guard, "eval")
+                self._compile(transition.action, "exec")
+            for obj in [*states, *statechart.transitions]:
+                for kind in ("preconditions", "postconditions", "invariants"):
+                    for condition in getattr(obj, kind, []):
+                        self._compile(condition, "eval")
+        except SyntaxError as e:
+            line = (e.text or "").strip()
+            raise CodeEvaluationError(f"'{e}' occurred while compiling '{line}'") from e
 
-        for code, compile_code, description in pieces:
-            if code is None:
-                continue
-            try:
-                compile_code(code)
-            except Exception as e:
-                raise CodeEvaluationError(
-                    f"'{e}' occurred while compiling '{code}' ({description})"
-                ) from e
-
-    def precompile_condition(self, code: str) -> CodeType:
+    def _compile(self, code: str | None, mode: Literal["eval", "exec"]) -> CodeType | None:
         """
-        Compile a condition (guard or contract) to be evaluated, if it was not compiled yet.
-
-        :param code: condition to compile
-        :return: compiled condition
-        """
-        compiled_code = self._evaluable_code.get(code, None)
-        if compiled_code is None:
-            compiled_code = self._evaluable_code.setdefault(code, compile(code, "<string>", "eval"))
-        return compiled_code
-
-    def precompile_execution(self, code: str) -> CodeType:
-        """
-        Compile code to be executed (preamble, action, entry or exit action), if it was not
-        compiled yet.
+        Compile given code, unless it is already compiled in that mode, and keep it.
 
         :param code: code to compile
-        :return: compiled code
+        :param mode: "eval" for a condition, "exec" for code to execute
+        :return: compiled code, or None if there is no code
         """
-        compiled_code = self._executable_code.get(code, None)
-        if compiled_code is None:
-            compiled_code = self._executable_code.setdefault(
-                code, compile(code, "<string>", "exec")
-            )
-        return compiled_code
+        if code is None:
+            return None
+        if code not in self._compiled_code[mode]:
+            self._compiled_code[mode][code] = compile(code, "<string>", mode)
+        return self._compiled_code[mode][code]
 
     @property
     def context(self) -> Mapping:
@@ -231,9 +200,8 @@ class PythonEvaluator(Evaluator):
         exposed_context.update(additional_context if additional_context is not None else {})
 
         try:
-            # Compiled here, so that a syntax error is also reported as a CodeEvaluationError
-            compiled_code = self.precompile_condition(code)
-            return bool(eval(compiled_code, exposed_context, self._context))
+            # Compiled here if not yet, so that a syntax error is also a CodeEvaluationError
+            return bool(eval(self._compile(code, "eval"), exposed_context, self._context))
         except Exception as e:
             raise CodeEvaluationError(f"'{e}' occurred while evaluating '{code}'") from e
 
@@ -265,9 +233,8 @@ class PythonEvaluator(Evaluator):
         exposed_context.update(additional_context if additional_context is not None else {})
 
         try:
-            # Compiled here, so that a syntax error is also reported as a CodeEvaluationError
-            compiled_code = self.precompile_execution(code)
-            exec(compiled_code, exposed_context, self._context)  # noqa
+            # Compiled here if not yet, so that a syntax error is also a CodeEvaluationError
+            exec(self._compile(code, "exec"), exposed_context, self._context)  # noqa
             return sent_events
         except Exception as e:
             raise CodeEvaluationError(f"'{e}' occurred while executing '{code}'") from e
@@ -392,6 +359,5 @@ class PythonEvaluator(Evaluator):
 
     def __getstate__(self):
         attributes = self.__dict__.copy()
-        attributes["_executable_code"] = {}  # Code fragment cannot be pickled
-        attributes["_evaluable_code"] = {}  # Code fragment cannot be pickled
+        attributes["_compiled_code"] = {"eval": {}, "exec": {}}  # Code fragment cannot be pickled
         return attributes

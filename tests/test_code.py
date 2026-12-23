@@ -210,6 +210,11 @@ class TestPrecompilation:
 
     def test_all_code_is_compiled_when_the_interpreter_is_created(self):
         interpreter = Interpreter(self.statechart())
-        evaluator = interpreter._evaluator
-        assert set(evaluator._evaluable_code) == {"x >= 0", "x > 0"}
-        assert set(evaluator._executable_code) == {"x = 0", "x = 1", "x = 2", "x = 3"}
+        compiled_code = interpreter._evaluator._compiled_code
+        assert set(compiled_code["eval"]) == {"x >= 0", "x > 0"}
+        assert set(compiled_code["exec"]) == {"x = 0", "x = 1", "x = 2", "x = 3"}
+
+    def test_same_code_as_condition_and_as_action_is_compiled_in_both_modes(self):
+        interpreter = Interpreter(self.statechart(guard="x", action="x"))
+        compiled_code = interpreter._evaluator._compiled_code
+        assert "x" in compiled_code["eval"] and "x" in compiled_code["exec"]
