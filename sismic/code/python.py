@@ -134,13 +134,17 @@ class PythonEvaluator(Evaluator):
         """
         states = [statechart.state_for(name) for name in statechart.states]
         try:
-            self._compile(statechart.preamble, "exec")
+            if statechart.preamble:
+                self._compile(statechart.preamble, "exec")
             for state in states:
-                self._compile(getattr(state, "on_entry", None), "exec")
-                self._compile(getattr(state, "on_exit", None), "exec")
+                for action in (getattr(state, "on_entry", None), getattr(state, "on_exit", None)):
+                    if action:
+                        self._compile(action, "exec")
             for transition in statechart.transitions:
-                self._compile(transition.guard, "eval")
-                self._compile(transition.action, "exec")
+                if transition.guard:
+                    self._compile(transition.guard, "eval")
+                if transition.action:
+                    self._compile(transition.action, "exec")
             for obj in [*states, *statechart.transitions]:
                 for kind in ("preconditions", "postconditions", "invariants"):
                     for condition in getattr(obj, kind, []):
@@ -149,16 +153,14 @@ class PythonEvaluator(Evaluator):
             line = (e.text or "").strip()
             raise CodeEvaluationError(f"'{e}' occurred while compiling '{line}'") from e
 
-    def _compile(self, code: str | None, mode: Literal["eval", "exec"]) -> CodeType | None:
+    def _compile(self, code: str, mode: Literal["eval", "exec"]) -> CodeType:
         """
         Compile given code, unless it is already compiled in that mode, and keep it.
 
         :param code: code to compile
         :param mode: "eval" for a condition, "exec" for code to execute
-        :return: compiled code, or None if there is no code
+        :return: compiled code
         """
-        if code is None:
-            return None
         if code not in self._compiled_code[mode]:
             self._compiled_code[mode][code] = compile(code, "<string>", mode)
         return self._compiled_code[mode][code]
