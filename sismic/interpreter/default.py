@@ -275,7 +275,8 @@ class Interpreter:
         `execute_once` as soon as `self.clock.time` exceeds current `self.time + event.delay`.
 
         If named parameters are provided, they will be added to all events
-        that are provided by name.
+        that are provided by name. Notice that *name* and *data* are reserved
+        and cannot be used as parameter names.
 
         :param event_or_name: name of the event or Event instance
         :param event_or_names: additional events

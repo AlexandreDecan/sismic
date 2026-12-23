@@ -41,6 +41,10 @@ class TestInterpreterWithSimple:
         assert interpreter.time == 0
         assert interpreter.clock.time == 1
 
+    def test_queue_with_reserved_parameter_name(self, interpreter):
+        with pytest.raises(TypeError, match="'data' is a reserved name"):
+            interpreter.queue("e1", data=1)
+
     def test_queue(self, interpreter):
         interpreter.queue("e1")
         assert interpreter._select_event(consume=True) == Event("e1")
