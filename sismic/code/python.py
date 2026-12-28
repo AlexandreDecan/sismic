@@ -1,6 +1,6 @@
 import copy
 from collections.abc import Iterator, Mapping
-from types import CodeType
+from types import CodeType, ModuleType
 from typing import Any, Literal
 
 from ..exceptions import CodeEvaluationError
@@ -19,7 +19,10 @@ class FrozenContext(Mapping):
     __slots__ = ["__frozencontext"]
 
     def __init__(self, context: dict) -> None:
-        self.__frozencontext = {k: copy.copy(v) for k, v in context.items()}
+        # Modules cannot be copied; keep the original module in the snapshot.
+        self.__frozencontext = {
+            k: v if isinstance(v, ModuleType) else copy.copy(v) for k, v in context.items()
+        }
 
     def __getattr__(self, item):
         try:

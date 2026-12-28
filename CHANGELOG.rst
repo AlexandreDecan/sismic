@@ -4,6 +4,7 @@ Changelog
 Unreleased
 ----------
 
+ - (Fixed) Postconditions and invariants no longer fail when the context contains a module (`#172 <https://github.com/AlexandreDecan/sismic/issues/172>`__).
  - (Added) The preamble of a statechart can now be changed through its ``preamble`` attribute. Changes only affect interpreters created afterwards (`#157 <https://github.com/AlexandreDecan/sismic/issues/157>`__, Tom Mens).
  - (Added) Compile all the code of the statechart when the Python evaluator is created (`#158 <https://github.com/AlexandreDecan/sismic/issues/158>`__, Tom Mens)
  - (Fixed) Syntax errors in code are now reported as ``CodeEvaluationError`` (`#158 <https://github.com/AlexandreDecan/sismic/issues/158>`__, Tom Mens).
